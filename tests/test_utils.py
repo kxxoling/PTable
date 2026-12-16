@@ -27,3 +27,13 @@ class CharBlockWidthTest(unittest.TestCase):
         for name in self.fixtures:
             _width_test_factory(*self.fixtures[name])(self)
 
+    def test_wide_unicode_chars(self):
+        for ch in ('🎉', '✅', '㐀', '𠮷', '￥', 'ᄀ'):
+            self.assertEqual(2, _char_block_width(ord(ch)))
+
+    def test_zero_width_unicode_chars(self):
+        chars = ('\u0301', '\u0e34', '\u0941', '\u200b',
+                 '\u200d', '\u20e3', '\u3099', '\ufe0f')
+        for ch in chars:
+            self.assertEqual(0, _char_block_width(ord(ch)))
+

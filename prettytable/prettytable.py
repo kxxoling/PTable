@@ -1080,7 +1080,8 @@ class PrettyTable(object):
         # Are we under min_table_width or title width?
         if self._min_table_width or options["title"]:
             if options["title"]:
-                title_width = len(options["title"]) + sum(self._get_padding_widths(options))
+                title_len = _str_block_width(self._unicode(options["title"]))
+                title_width = title_len + sum(self._get_padding_widths(options))
                 if options["vrules"] in (FRAME, ALL):
                     title_width += 2
             else:
@@ -1090,8 +1091,21 @@ class PrettyTable(object):
             table_width = self._compute_table_width(options)
             if table_width < min_width:
                 # Grow widths in proportion
-                scale = 1.0 * min_width / table_width
-                widths = [int(math.ceil(w * scale)) for w in widths]
+                visible_col_width = sum(
+                    w for fieldname, w in zip(self.field_names, widths)
+                    if not options["fields"] or fieldname in options["fields"]
+                )
+                if visible_col_width > 0:
+                    non_col_width = table_width - visible_col_width
+                    scale = 1.0 * (min_width - non_col_width) / visible_col_width
+                    widths = [int(math.ceil(w * scale)) for w in widths]
+                elif widths:
+                    visible_cols = sum(
+                        1 for fieldname in self.field_names
+                        if not options["fields"] or fieldname in options["fields"]
+                    ) or len(widths)
+                    per_col = int(math.ceil(1.0 * (min_width - table_width) / visible_cols))
+                    widths = [w + per_col for w in widths]
                 self._widths = widths
 
     def _get_padding_widths(self, options):
@@ -1319,7 +1333,7 @@ class PrettyTable(object):
             new_lines = []
             for line in lines:
                 if _str_block_width(line) > width:
-                    line = textwrap.fill(line, width)
+                    line = _wrap_line(line, width)
                 new_lines.append(line)
             lines = new_lines
             value = "\n".join(lines)
@@ -1619,36 +1633,79 @@ class PrettyTable(object):
 # UNICODE WIDTH FUNCTIONS    #
 ##############################
 
+def _find_wrap_space(clusters):
+    for i in range(len(clusters) - 1, 0, -1):
+        if clusters[i] == " " and any(c != " " for c in clusters[:i]):
+            return i
+    return None
+
+
+def _wrap_line(line, width):
+    """Wrap a single line to at most ``width`` display columns."""
+    if all(_char_block_width(ord(ch)) == 1 for ch in line):
+        return textwrap.fill(line, width)
+    clusters = []
+    for ch in line:
+        if _char_block_width(ord(ch)) == 0 and clusters:
+            clusters[-1] += ch
+        else:
+            clusters.append(ch)
+    wrapped = []
+    cur = []
+    cur_width = 0
+    for cluster in clusters:
+        if not cur and wrapped and cluster == " ":
+            continue
+        cluster_width = _str_block_width(cluster)
+        if cur and cur_width + cluster_width > width:
+            if cluster == " ":
+                line_text = "".join(cur).rstrip()
+                if line_text:
+                    wrapped.append(line_text)
+                cur = []
+                cur_width = 0
+                continue
+            space_idx = _find_wrap_space(cur)
+            if space_idx is not None:
+                wrapped.append("".join(cur[:space_idx]).rstrip())
+                cur = cur[space_idx + 1:]
+                cur_width = sum(_str_block_width(c) for c in cur)
+                if cur_width + cluster_width <= width or not cur:
+                    cur.append(cluster)
+                    cur_width += cluster_width
+                    continue
+            line_text = "".join(cur).rstrip()
+            if line_text:
+                wrapped.append(line_text)
+            cur = [cluster]
+            cur_width = cluster_width
+        else:
+            cur.append(cluster)
+            cur_width += cluster_width
+    if cur or not wrapped:
+        tail = "".join(cur).rstrip()
+        if tail or not wrapped:
+            wrapped.append(tail)
+    return "\n".join(wrapped)
+
+
 def _char_block_width(char):
     # Basic Latin, which is probably the most common case
-    # if char in xrange(0x0021, 0x007e):
-    # if char >= 0x0021 and char <= 0x007e:
-    if 0x0021 <= char <= 0x007e:
+    if 0x0020 <= char <= 0x007e:
         return 1
-    # Chinese, Japanese, Korean (common)
-    if 0x4e00 <= char <= 0x9fff:
-        return 2
-    # Hangul
-    if 0xac00 <= char <= 0xd7af:
-        return 2
-    # Combining?
-    if unicodedata.combining(uni_chr(char)):
-        return 0
-    # Hiragana and Katakana
-    if 0x3040 <= char <= 0x309f or 0x30a0 <= char <= 0x30ff:
-        return 2
-    # Full-width Latin characters
-    if 0xff01 <= char <= 0xff60:
-        return 2
-    # CJK punctuation
-    if 0x3000 <= char <= 0x303e:
-        return 2
     # Backspace and delete
     if char in (0x0008, 0x007f):
         return -1
     # Other control characters
-    elif char in (0x0000, 0x000f, 0x001f):
+    if char in (0x0000, 0x000f, 0x001f):
         return 0
+    ch = uni_chr(char)
+    # Combining, non-spacing, enclosing, and format characters
+    if unicodedata.combining(ch) or unicodedata.category(ch) in ("Mn", "Me", "Cf"):
+        return 0
+    # Wide and fullwidth East Asian characters
+    if unicodedata.east_asian_width(ch) in ("W", "F"):
+        return 2
     # Take a guess
     return 1
 

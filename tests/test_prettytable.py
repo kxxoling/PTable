@@ -6,6 +6,7 @@ from prettytable import ALL, HEADER, MSWORD_FRIENDLY, NONE
 from prettytable import from_csv, from_db_cursor, from_html, from_html_one
 
 from prettytable._compact import StringIO
+from prettytable.prettytable import _str_block_width
 try:
     import sqlite3
     _have_sqlite = True
@@ -757,6 +758,49 @@ class PrintMarkdownAndRstTest(unittest.TestCase):
 | aa | bb | cc |
 +----+----+----+
 """.strip())
+
+
+class UnicodeWidthTests(unittest.TestCase):
+    def testUnicodeCellWidthsAligned(self):
+        t = PrettyTable(["Name", "Value"])
+        t.add_row(["emoji", u"🎉"])
+        t.add_row(["cjk_ext", u"㐀𠮷￥"])
+        t.add_row(["combining", u"e\u0301ก\u0e34क\u0941"])
+        t.add_row(["ascii", "ok"])
+        lines = t.get_string().split("\n")
+        widths = set(_str_block_width(line) for line in lines)
+        self.assertEqual(len(widths), 1)
+        self.assertEqual(_str_block_width(u"🎉"), 2)
+        self.assertEqual(_str_block_width(u"㐀𠮷￥"), 6)
+        self.assertEqual(_str_block_width(u"e\u0301ก\u0e34क\u0941"), 3)
+
+    def testUnicodeTitleWidth(self):
+        t = PrettyTable(["A", "B"])
+        t.title = u"日本語タイトル"
+        t.add_row(["1", "2"])
+        lines = t.get_string().split("\n")
+        widths = set(_str_block_width(line) for line in lines)
+        self.assertEqual(len(widths), 1)
+
+    def testUnicodeMaxWidthWrap(self):
+        t = PrettyTable(["Col"], max_width=4)
+        t.add_row([u"中文中文中文"])
+        lines = t.get_string().split("\n")
+        widths = set(_str_block_width(line) for line in lines)
+        self.assertEqual(len(widths), 1)
+        self.assertIn(u"| 中文 |", lines)
+
+    def testUnicodeWrapSpaceAndCombiningBoundaries(self):
+        t = PrettyTable(["Col"], max_width=5)
+        t.add_row([u"a\u0301b cd ef"])
+        t.add_row([u"中文   bcde"])
+        lines = t.get_string().split("\n")
+        widths = set(_str_block_width(line) for line in lines)
+        self.assertEqual(len(widths), 1)
+        self.assertIn(u"| a\u0301b cd |", lines)
+        self.assertIn(u"|  中文 |", lines)
+        self.assertIn(u"|  bcde |", lines)
+        self.assertNotIn(u"|       |", lines)
 
 
 if __name__ == "__main__":
