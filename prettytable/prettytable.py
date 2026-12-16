@@ -41,8 +41,8 @@ class PrettyTable(object):
 
         encoding - Unicode encoding scheme used to decode any encoded input
         title - optional table title
-        field_names - list or tuple of field names
-        fields - list or tuple of field names to include in displays
+        field_names - list or tuple of all field names defining the table columns
+        fields - list or tuple of field names to include in displays (a subset of field_names)
         start - index of first data row to include in output
         end - index of last data row to include in output PLUS ONE (list slice style)
         header - print a header showing field names (True or False)
@@ -52,6 +52,8 @@ class PrettyTable(object):
         vrules - controls printing of vertical rules between columns.  Allowed values: FRAME, ALL, NONE
         int_format - controls formatting of integer data
         float_format - controls formatting of floating point data
+        min_width - minimum column width in characters (non-negative integer)
+        max_width - maximum column width in characters (non-negative integer)
         min_table_width - minimum desired table width, in characters
         max_table_width - maximum desired table width, in characters
         padding_width - number of spaces on either side of column data (only used if left and right paddings are None)
@@ -62,9 +64,14 @@ class PrettyTable(object):
         junction_char - single character string used to draw line junctions
         sortby - name of field to sort rows by
         sort_key - sorting key function, applied to data points before sorting
-        valign - default valign for each row (None, "t", "m" or "b")
+        align - default horizontal alignment for all columns ("l", "c", or "r")
+        valign - default vertical alignment for each row (None, "t", "m" or "b")
         reversesort - True or False to sort in descending or ascending order
-        oldsortslice - Slice rows before sorting in the "old style" """
+        oldsortslice - Slice rows before sorting in the "old style"
+        print_empty - if True, stringify just the header for an empty table; if False, return an empty string
+        format - format HTML tables to match styling options (True or False)
+        xhtml - print <br/> tags if True, <br> tags if False in HTML output
+        attributes - dictionary of HTML attribute name/value pairs for the <table> tag """
 
         self.encoding = kwargs.get("encoding", "UTF-8")
 
