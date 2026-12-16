@@ -598,3 +598,75 @@ rows, you can use list slicing notation:
 ::
 
     new_table = old_table[0:5]
+
+PrettyTable constructor arguments
+---------------------------------
+
+``PrettyTable(field_names=None, **kwargs)`` accepts ``field_names`` as an
+optional first argument together with keyword arguments for table options.
+
+Note the distinction between ``field_names`` and ``fields``:
+
+-  ``field_names``: List or tuple of all column names defining the structure
+   of the table. Its length must match the number of values in each row.
+-  ``fields``: List or tuple of column names to include in output (a subset
+   of ``field_names``). Setting ``fields`` filters displayed columns without
+   removing data from the table.
+
+Column-scoped options (``fields``, ``sortby``, ``align``, ``valign``,
+``min_width``, ``max_width``, ``int_format``, and ``float_format``) apply to
+columns defined in ``field_names``. Pass ``field_names`` when setting these
+options in the constructor.
+
+All supported constructor keyword arguments are listed below:
+
+-  ``encoding``: Unicode encoding used to decode byte-string inputs
+   (default ``"UTF-8"``).
+-  ``title``: Optional table title string (default ``None``).
+-  ``field_names``: List or tuple of all column header names.
+-  ``fields``: List or tuple of field names to include in displays.
+-  ``start``: Index of the first data row to include in output (default ``0``).
+-  ``end``: Index of the last data row to include plus one, following Python
+   slice semantics (default ``None``).
+-  ``header``: Boolean controlling whether field names are printed as a header
+   (default ``True``).
+-  ``header_style``: Transformation applied to header names: ``"cap"``,
+   ``"title"``, ``"upper"``, ``"lower"``, or ``None`` (default ``None``).
+-  ``border``: Boolean controlling whether borders are drawn around the table
+   (default ``True``).
+-  ``hrules``: Horizontal rule style: ``FRAME``, ``HEADER``, ``ALL``, or
+   ``NONE`` (default ``FRAME``).
+-  ``vrules``: Vertical rule style: ``FRAME``, ``ALL``, or ``NONE``
+   (default ``ALL``).
+-  ``align``: Default horizontal alignment for all columns: ``"l"``,
+   ``"c"``, or ``"r"`` (default ``"c"``).
+-  ``valign``: Default vertical alignment for all columns: ``"t"``, ``"m"``,
+   ``"b"``, or ``None`` (default ``"t"``).
+-  ``min_width``: Minimum column width in characters as a non-negative integer.
+-  ``max_width``: Maximum column width in characters as a non-negative integer.
+-  ``min_table_width``: Minimum total table width in characters.
+-  ``max_table_width``: Maximum total table width in characters.
+-  ``int_format``: Integer format string applied to integer cells.
+-  ``float_format``: Floating-point format string applied to float cells.
+-  ``padding_width``: Spaces on each side of cell data when left and right
+   padding widths are ``None`` (default ``1``).
+-  ``left_padding_width``: Spaces on the left side of cell data.
+-  ``right_padding_width``: Spaces on the right side of cell data.
+-  ``vertical_char``: Single-character string used for vertical borders
+   (default ``"|"``).
+-  ``horizontal_char``: Single-character string used for horizontal borders
+   (default ``"-"``).
+-  ``junction_char``: Single-character string used for border junctions
+   (default ``"+"``).
+-  ``sortby``: Name of the field to sort rows by (default ``None``).
+-  ``sort_key``: Key function applied to row values during sorting.
+-  ``reversesort``: Boolean to sort in descending order (default ``False``).
+-  ``oldsortslice``: Boolean controlling whether rows are sliced before
+   sorting (default ``False``).
+-  ``print_empty``: Boolean controlling whether an empty table prints its
+   header and frame or an empty string (default ``True``).
+-  ``format``: Boolean controlling whether HTML output includes inline CSS
+   matching table styles (default ``False``).
+-  ``xhtml``: Boolean controlling whether HTML line breaks use ``<br/>``
+   instead of ``<br>`` (default ``False``).
+-  ``attributes``: Dictionary of HTML attributes for the ``<table>`` tag.
